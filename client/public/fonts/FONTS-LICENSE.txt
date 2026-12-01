@@ -1,0 +1,5 @@
+The two fonts in this folder are latin subsets of Google Fonts files, served from the game's own host. Both are licensed under the
+SIL Open Font License, Version 1.1 (https://openfontlicense.org/open-font-license-official-text/).
+
+fredoka-latin.woff2   Fredoka      Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia-zz/Fredoka)
+lilita-latin.woff2    Lilita One   Copyright (c) 2011, Juan Montoreano (http://www.remolacha.biz), with Reserved Font Name "Lilita One"

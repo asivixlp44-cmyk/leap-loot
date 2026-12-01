@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leap Loot: audio bench</title>
+<style>
+    :root { color-scheme: light; }
+    body { margin: 0; padding: 18px 22px 60px; font: 15px/1.4 system-ui, "Segoe UI", sans-serif; background: #eafaf7; color: #12343a; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    h2 { font-size: 15px; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: 0.06em; color: #1a8a8a; }
+    p { margin: 4px 0 10px; max-width: 980px; }
+    button { font: inherit; padding: 7px 12px; margin: 3px; border: 2px solid #9ad8d0; border-radius: 12px; background: #fff; color: inherit; cursor: pointer; }
+    button:hover { background: #d8f6f0; }
+    button.on { background: #ffd66b; border-color: #e0a52a; }
+    button.big { font-weight: 700; padding: 10px 18px; background: #7ed0c0; border-color: #3aa890; color: #0e3a30; }
+    label { margin-right: 16px; white-space: nowrap; }
+    input[type=range] { vertical-align: middle; width: 130px; }
+    table { border-collapse: collapse; font: 13px ui-monospace, Consolas, monospace; background: #fff; }
+    td, th { border: 1px solid #b8e4dc; padding: 3px 9px; text-align: right; }
+    td:first-child, th:first-child { text-align: left; }
+    #status { font: 13px ui-monospace, Consolas, monospace; white-space: pre-wrap; background: #fff; border: 1px solid #b8e4dc; border-radius: 8px; padding: 8px 10px; max-width: 980px; }
+    .hint { color: #3a7a74; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>Leap Loot 🌊 audio bench</h1>
+<p class="hint">Dev only (not in the game's build). Options: <code>?low=1</code> a weak device (fewer variations, one loop a song), <code>?worker=0</code> the sounds made on the page, <code>?pre=0</code> the music not rendered ahead.</p>
+<p><button class="big" id="go">▶ Start the audio</button> <button id="stop">■ Stop the music</button></p>
+<div id="status">loading…</div>
+
+<h2>Music</h2>
+<div id="modes"></div>
+<div id="moods"></div>
+<p>
+    <label>master <input type="range" id="v-master" min="0" max="1" step="0.01"></label>
+    <label>music <input type="range" id="v-music" min="0" max="1" step="0.01"></label>
+    <label>effects <input type="range" id="v-sfx" min="0" max="1" step="0.01"></label>
+    <label>steps and voices <input type="range" id="v-asmr" min="0" max="1" step="0.01"></label>
+</p>
+<p><label>wind (a leap's flight) <input type="range" id="wind" min="0" max="1" step="0.01" value="0"></label> <button id="flight">✈ a whole flight (5 s)</button></p>
+<table id="loops"></table>
+
+<h2>Leaping</h2>
+<div id="leap"></div>
+<h2>Crates</h2>
+<div id="crates"></div>
+<h2>Critters</h2>
+<div id="critters"></div>
+<h2>Everything else</h2>
+<div id="fx"></div>
+<h2>The bank (played as playAsmr)</h2>
+<div id="bank"></div>
+<script type="module" src="./src/dev-audio.js"></script>
+</body>
+</html>

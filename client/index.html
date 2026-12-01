@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, interactive-widget=resizes-visual">
+<title>Leap Loot: Jump for Crates</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='9' y='22' width='46' height='34' rx='6' fill='%23c8905a' stroke='%2314233a' stroke-width='3.5'/%3E%3Crect x='6' y='15' width='52' height='12' rx='4' fill='%237a5232' stroke='%2314233a' stroke-width='3.5'/%3E%3Cpath d='M32 30l4 8 8 1-6 6 2 8-8-4-8 4 2-8-6-6 8-1z' fill='%23ffd23a' stroke='%2314233a' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cpath d='M22 8c4-4 8-4 10 0 2-4 6-4 10 0' fill='none' stroke='%2314233a' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<!-- the two fonts are the game's own files (served with it, cached for good): no second and third server to reach first, which on a slow connection is seconds -->
+<style>
+@font-face { font-family: "Fredoka"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("/fonts/fredoka-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Lilita One"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/lilita-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+:root {
+    color-scheme: light;
+    --ink: #14233a;
+    --sea: #1fb6c8; --sea-hi: #8ef0f2; --sea-lo: #0a6a8a;
+    --coral: #ff7a6a; --coral-lo: #c8443a;
+    --sand: #ffe9b8; --sand-lo: #e8c47a;
+    --sun: #ffd23a; --sun-hi: #fff4a8; --sun-lo: #d88a10;
+    --leaf: #5ad85a; --leaf-lo: #1e8a3a;
+    --berry: #b65cff; --gem: #4ac8ff;
+    --panel: #fff8ea; --panel2: #ffefd0;
+    --font: "Fredoka", "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
+    --chunky: "Lilita One", "Fredoka", "Arial Black", system-ui, sans-serif;
+    --gloss: linear-gradient(rgba(255,255,255,0.42), rgba(255,255,255,0.08) 46%, rgba(255,255,255,0) 52%);
+    font-size: clamp(9px, calc(100vmin / 54), 17px);
+}
+@media (orientation: portrait) { :root { font-size: clamp(8px, calc(100vw / 29), 16px); } }
+[hidden] { display: none !important; }
+/* the loading warm-up: shown for a few frames, invisibly, over the loading screen */
+.warmui { opacity: 0.01 !important; z-index: 45 !important; pointer-events: none !important; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: #2aa8c8; }
+body { font-family: var(--font); color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
+#app { position: fixed; inset: 0; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+#speedLines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+button { font-family: var(--font); cursor: pointer; color: #fff; }
+button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+/* outlines: hard shadows (drawn from the glyph cache; a text stroke is drawn as paths, far slower) */
+.o { text-shadow: -0.06em -0.06em 0 var(--ink), 0.06em -0.06em 0 var(--ink), -0.06em 0.06em 0 var(--ink), 0.06em 0.06em 0 var(--ink), 0 0.1em 0 var(--ink); word-spacing: 0.06em; }
+.o2 { text-shadow: -0.08em 0 0 var(--ink), 0.08em 0 0 var(--ink), 0 -0.08em 0 var(--ink), 0 0.1em 0 var(--ink), -0.06em -0.06em 0 var(--ink), 0.06em -0.06em 0 var(--ink), -0.06em 0.07em 0 var(--ink), 0.06em 0.08em 0 var(--ink); word-spacing: 0.06em; }
+.o1 { text-shadow: -0.05em -0.05em 0 var(--ink), 0.05em -0.05em 0 var(--ink), -0.05em 0.05em 0 var(--ink), 0.05em 0.07em 0 var(--ink); word-spacing: 0.08em; }
+.btn { border: 0.15rem solid var(--ink); border-radius: 0.85rem; font-weight: 700; box-shadow: 0 0.22rem 0 var(--ink); transition: transform 0.12s ease-out; color: #fff; }
+@media (hover: hover) { .btn:hover:not(:disabled) { transform: translateY(-2px) scale(1.04); filter: brightness(1.08); } }
+.btn:active:not(:disabled), .btn.on { transform: translateY(2px) scale(0.94); transition-duration: 0.05s; }
+.btn:disabled { filter: grayscale(0.7) brightness(0.85); cursor: default; }
+.g-sun { background: var(--gloss), linear-gradient(#ffe88a, #f0a010); }
+.g-leaf { background: var(--gloss), linear-gradient(#a2f08a, #1e9a3a); }
+.g-sea { background: var(--gloss), linear-gradient(#8ef0f2, #0a8ab0); }
+.g-coral { background: var(--gloss), linear-gradient(#ffb0a0, #e0483a); }
+.g-berry { background: var(--gloss), linear-gradient(#d8a8ff, #7a2ad8); }
+.g-gem { background: var(--gloss), linear-gradient(#a8ecff, #1a8ae0); }
+.g-grey { background: var(--gloss), linear-gradient(#c8ccd4, #6a7280); }
+.g-sand { background: var(--gloss), linear-gradient(#fff4d8, #e8b860); color: var(--ink); }
+/* the drawn icons (painted once from the game's own icon art, ui.js sets these) */
+.ic { display: inline-block; width: 1.2em; height: 1.2em; background: center / contain no-repeat; vertical-align: -0.22em; flex: none; }
+.ic-shell { background-image: var(--ic-shell); } .ic-gem { background-image: var(--ic-gem); } .ic-power { background-image: var(--ic-power); }
+.ic-svg { background-image: var(--svg); }
+
+/* ===== the HUD ===== */
+#hud { position: absolute; inset: 0; pointer-events: none; }
+#hud > * { pointer-events: auto; }
+#hud .pass { pointer-events: none; }
+/* left, under the corner Boxity keeps for its toolbar */
+#leftCol { position: absolute; left: max(0.6rem, env(safe-area-inset-left)); top: max(5.4rem, 72px); display: flex; flex-direction: column; gap: 0.45rem; pointer-events: none; }
+#leftCol > * { pointer-events: auto; }
+.cnt { display: flex; align-items: center; gap: 0.35rem; height: 2.5rem; min-width: 7.4rem; padding: 0 0.8rem 0 0.45rem; border-radius: 1.4rem; background: rgba(20, 35, 58, 0.72); border: 0.14rem solid rgba(255,255,255,0.22); box-shadow: 0 0.18rem 0 rgba(10,20,36,0.5); cursor: pointer; }
+.cnt .ic { width: 2rem; height: 2rem; }
+.cnt span { font-family: var(--chunky); font-size: 1.45rem; line-height: 1; letter-spacing: 0.02em; }
+.cnt small { font-size: 0.75rem; opacity: 0.85; margin-left: 0.2rem; font-weight: 600; }
+#shellBox span { color: #ffe0c8; } #gemBox span { color: #bdeeff; } #powBox span { color: #ffd88a; }
+/* your Jumper Level on the Power counter, a bar to the next one under it */
+#powBox { position: relative; }
+#powLv { margin-left: auto; padding: 0.08rem 0.36rem; border-radius: 0.55rem; background: linear-gradient(#ffe88a, #ffa82a); color: var(--ink); font-size: 0.7rem; font-weight: 700; white-space: nowrap; }
+#powBar { position: absolute; left: 2.7rem; right: 0.75rem; bottom: 0.17rem; height: 0.24rem; border-radius: 0.2rem; background: rgba(255,255,255,0.2); overflow: hidden; }
+#powBarFill { display: block; height: 100%; background: linear-gradient(90deg, #ffb02a, #ffe07a); transform-origin: left; transform: scaleX(0); transition: transform 0.4s; }
+/* your reach: how far you can jump now, filling towards the next zone */
+#reachBox { position: relative; overflow: hidden; max-width: 100%; min-width: 17rem; box-sizing: border-box; padding: 0.26rem 0.9rem; border-radius: 1rem; background: rgba(20, 35, 58, 0.74); border: 0.14rem solid rgba(255,255,255,0.3); font-weight: 700; font-size: 0.86rem; text-align: center; white-space: nowrap; cursor: pointer; }
+#reachFill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: linear-gradient(90deg, #d8561a, #f09a2a); transform-origin: left; transform: scaleX(0); transition: transform 0.5s; }
+#reachTxt { position: relative; display: block; overflow: hidden; text-overflow: ellipsis; }
+#reachBox.hot { border-color: #fff2a0; animation: pulse 1s ease-in-out infinite; }
+#reachBox.hot #reachFill { background: linear-gradient(90deg, #1e9a3a, #5ad85a); }
+#tiles { display: grid; grid-template-columns: repeat(2, 3.55rem); gap: 0.45rem; margin-top: 0.2rem; }
+.tile { position: relative; width: 3.55rem; height: 3.55rem; padding: 0; border-radius: 1rem; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.72rem; line-height: 1; }
+.tile .ic { width: 1.9rem; height: 1.9rem; margin-bottom: 0.08rem; }
+.tile b { font-weight: 700; }
+.tile .upIc { display: none; }
+/* an upgrade you can pay for (touch screens) */
+.tile.up { background: var(--gloss), linear-gradient(#b8ff8a, #1e9a3a); animation: tapme 0.9s ease-in-out infinite; }
+.tile.up .ic { display: none; } .tile.up .upIc { display: inline-block; }
+#tShop.up b { font-size: 0.64rem; }
+.badge { position: absolute; top: -0.45rem; right: -0.45rem; min-width: 1.35rem; height: 1.35rem; padding: 0 0.3rem; border-radius: 0.7rem; background: var(--coral); border: 0.12rem solid var(--ink); font-size: 0.78rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.badge.gold { background: var(--sun); color: var(--ink); }
+/* right column: boosts, free ad boosts, quick travel */
+#rightCol { position: absolute; right: max(0.6rem, env(safe-area-inset-right)); top: max(4.8rem, 60px); display: flex; flex-direction: column; align-items: flex-end; gap: 0.45rem; pointer-events: none; }
+#rightCol > * { pointer-events: auto; }
+.boost { display: flex; align-items: center; gap: 0.35rem; height: 2.4rem; padding: 0 0.6rem 0 0.4rem; border-radius: 1.2rem; font-size: 0.85rem; min-width: 7.6rem; justify-content: flex-start; }
+.boost .bx { font-family: var(--chunky); font-size: 1.15rem; }
+.boost small { font-weight: 700; margin-left: auto; display: flex; align-items: center; gap: 0.1rem; }
+.boost.live { animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { filter: brightness(1.18); } }
+#travel { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.4rem; }
+.tv { width: 3.2rem; height: 3.2rem; padding: 0; border-radius: 1.1rem; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.66rem; }
+.tv .ic { width: 1.7rem; height: 1.7rem; }
+/* top right: settings, menu */
+#topBtns { position: absolute; right: max(0.6rem, env(safe-area-inset-right)); top: max(0.6rem, env(safe-area-inset-top)); display: flex; gap: 0.45rem; }
+.rb { width: 3rem; height: 3rem; border-radius: 50%; padding: 0; display: flex; align-items: center; justify-content: center; background: rgba(20, 35, 58, 0.72); border: 0.14rem solid rgba(255,255,255,0.25); box-shadow: 0 0.18rem 0 rgba(10,20,36,0.5); }
+.rb .ic { width: 1.6rem; height: 1.6rem; }
+/* top middle: the quest, the Treasure Tide, the flight's zone bar, the toasts */
+#topStack { position: absolute; left: 50%; top: max(0.6rem, env(safe-area-inset-top)); transform: translateX(-50%); width: min(34rem, 56vw); display: flex; flex-direction: column; align-items: center; gap: 0.4rem; pointer-events: none; }
+#topStack > * { pointer-events: auto; }
+#questBox { display: flex; align-items: center; gap: 0.5rem; max-width: 100%; padding: 0.35rem 0.9rem 0.35rem 0.4rem; border-radius: 1.3rem; background: rgba(255, 248, 234, 0.95); border: 0.15rem solid var(--ink); box-shadow: 0 0.22rem 0 var(--ink); color: var(--ink); cursor: pointer; }
+#questBox .qi { width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--sun); border: 0.12rem solid var(--ink); display: flex; align-items: center; justify-content: center; font-family: var(--chunky); font-size: 1.1rem; color: var(--ink); flex: none; }
+#questTxt { font-weight: 700; font-size: 0.98rem; line-height: 1.15; }
+#questBar { height: 0.42rem; border-radius: 0.3rem; background: #e8d8b8; overflow: hidden; margin-top: 0.18rem; }
+#questBar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #5ad85a, #b8f070); transform-origin: left; transform: scaleX(0); transition: transform 0.3s; }
+#tideBox { padding: 0.25rem 0.9rem; border-radius: 1rem; background: linear-gradient(90deg, #ffb02a, #ffe07a, #ffb02a); border: 0.14rem solid var(--ink); color: var(--ink); font-weight: 700; font-size: 0.85rem; box-shadow: 0 0.18rem 0 var(--ink); }
+#tideBox.soon { background: rgba(20, 35, 58, 0.72); color: #ffe9a8; border-color: rgba(255,255,255,0.25); box-shadow: none; }
+#zoneBar { width: 100%; padding: 0.35rem 0.5rem 0.5rem; border-radius: 1rem; background: rgba(20, 35, 58, 0.78); border: 0.14rem solid rgba(255,255,255,0.3); }
+#zoneSegs { position: relative; display: flex; height: 1.5rem; border-radius: 0.55rem; overflow: hidden; border: 0.12rem solid var(--ink); }
+#zoneSegs .zs { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 0.62rem; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; border-right: 0.1rem solid rgba(20,35,58,0.5); opacity: 0.55; }
+#zoneSegs .zs.lit { opacity: 1; }
+#zoneMark { position: absolute; inset: 0; will-change: transform; pointer-events: none; z-index: 1; }
+#zoneMark::after { content: ''; position: absolute; top: -0.2rem; left: -0.15rem; width: 0.3rem; height: 2.1rem; background: #fff; border: 0.1rem solid var(--ink); border-radius: 0.2rem; }
+#zoneDist { font-family: var(--chunky); font-size: 1.5rem; text-align: center; }
+#toasts { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; width: 100%; }
+.toast { padding: 0.4rem 0.9rem; border-radius: 0.9rem; background: rgba(20, 35, 58, 0.86); border: 0.12rem solid rgba(255,255,255,0.18); font-weight: 600; font-size: 0.92rem; text-align: center; animation: tin 0.25s ease-out; max-width: 100%; }
+.toast.out { opacity: 0; transform: translateY(-0.4rem); transition: opacity 0.35s, transform 0.35s; }
+@keyframes tin { from { opacity: 0; transform: translateY(-0.5rem) scale(0.95); } }
+/* bottom middle: the big action button, the auto switches, your chest */
+#botArea { position: absolute; left: 50%; bottom: max(0.8rem, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 0.45rem; pointer-events: none; }
+#botArea > * { pointer-events: auto; }
+#autoRow { display: flex; gap: 0.4rem; }
+.auto { height: 2.1rem; padding: 0 0.65rem; border-radius: 1.05rem; font-size: 0.78rem; display: flex; align-items: center; gap: 0.3rem; background: rgba(20, 35, 58, 0.72); border: 0.13rem solid rgba(255,255,255,0.25); box-shadow: 0 0.15rem 0 rgba(10,20,36,0.5); }
+.auto i { width: 1.6rem; height: 0.95rem; border-radius: 0.5rem; background: #5a6478; position: relative; flex: none; }
+.auto i::after { content: ''; position: absolute; top: 0.1rem; left: 0.1rem; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.auto.on i { background: var(--leaf); } .auto.on i::after { transform: translateX(0.62rem); }
+#mainBtn { min-width: 12rem; height: 4.6rem; border-radius: 1.6rem; font-family: var(--chunky); font-size: 2.2rem; letter-spacing: 0.04em; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; touch-action: none; }
+#mainBtn small { font-family: var(--font); font-size: 0.78rem; font-weight: 700; letter-spacing: 0; margin-top: 0.2rem; opacity: 0.95; }
+#mainBtn.lift { background: var(--gloss), linear-gradient(#ffc48a, #f0701a); }
+#mainBtn.tap { background: var(--gloss), linear-gradient(#a2f08a, #1e9a3a); animation: tapme 0.5s ease-in-out infinite; }
+#mainBtn.stop { background: var(--gloss), linear-gradient(#ffd070, #f0481a); animation: tapme 0.34s ease-in-out infinite; }
+#mainBtn.open { background: var(--gloss), linear-gradient(#d8a8ff, #7a2ad8); }
+#pumpBadge { padding: 0.18rem 0.75rem; border-radius: 1rem; background: linear-gradient(#ffe88a, #ffb02a); border: 0.13rem solid var(--ink); color: var(--ink); font-family: var(--chunky); font-size: 0.95rem; box-shadow: 0 0.15rem 0 var(--ink); white-space: nowrap; }
+@keyframes tapme { 50% { transform: scale(1.06); } }
+#upBtn { display: flex; align-items: center; gap: 0.45rem; min-height: max(2.9rem, 46px); padding: 0.2rem 0.9rem 0.2rem 0.55rem; border-radius: 1.1rem; text-align: left; line-height: 1.05; animation: tapme 0.9s ease-in-out infinite; }
+#upBtn .ic-svg { width: 1.8rem; height: 1.8rem; }
+#upName { display: block; font-family: var(--chunky); font-weight: 400; font-size: 1.05rem; white-space: nowrap; }
+#upSub { display: flex; align-items: center; gap: 0.15rem; font-size: 0.74rem; font-weight: 700; white-space: nowrap; }
+#upSub .ic { width: 0.95rem; height: 0.95rem; }
+#chestRow { display: flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.7rem; border-radius: 1rem; background: rgba(20, 35, 58, 0.72); font-size: 0.85rem; font-weight: 700; }
+#chestRow .ic { width: 1.3rem; height: 1.3rem; }
+#chestRow.full { background: rgba(200, 68, 58, 0.9); }
+/* the power meter on a springboard: coloured bands (weak, good, great, the gold PERFECT at the top), dimmed above the level, a marker */
+#meter { position: absolute; right: 22%; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 1.1rem; pointer-events: none; --perfect: 4.5%; }
+#meterBar { position: relative; width: 3.6rem; height: 19rem; }
+#meterTube { position: absolute; inset: 0; border-radius: 1.2rem; border: 0.24rem solid var(--ink); box-shadow: 0 0.3rem 0 var(--ink); overflow: hidden; background: linear-gradient(0deg, #ff6a5a 0%, #ff9a5a 30%, #ffc23a 55%, #ffe45a 55.2%, #ffe45a 80%, #6ae05a 80.2%, #3ac85a 100%); }
+#meterTube::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, transparent 0, transparent calc(10% - 0.1rem), rgba(20,35,58,0.28) calc(10% - 0.1rem), rgba(20,35,58,0.28) 10%), linear-gradient(90deg, rgba(255,255,255,0.35) 0 28%, rgba(255,255,255,0) 28%); }
+#meterGold { position: absolute; left: 0; right: 0; top: 0; height: var(--perfect); min-height: 0.5rem; background: repeating-linear-gradient(45deg, #fff6b0 0 0.35rem, #ffc81a 0.35rem 0.7rem); border-bottom: 0.14rem solid #fff; }
+#meterShade { position: absolute; inset: 0; background: rgba(12, 22, 42, 0.66); transform-origin: top; transform: scaleY(1); will-change: transform; }
+#meterMark { position: absolute; left: -0.55rem; right: -0.55rem; top: 0; height: 100%; transform: translateY(100%); will-change: transform; }
+#meterMark i { position: absolute; left: 0; right: 0; top: -0.24rem; height: 0.48rem; border-radius: 0.3rem; background: #fff; border: 0.13rem solid var(--ink); }
+#meterMark i::before { content: ''; position: absolute; right: 100%; top: 50%; margin-top: -0.55rem; border: 0.55rem solid transparent; border-left: 0.75rem solid #fff; filter: drop-shadow(0.08rem 0 0 var(--ink)); }
+#meter.full #meterTube { animation: glow 0.22s ease-in-out infinite; }
+#meter.full #meterMark i { background: var(--sun); }
+@keyframes glow { 50% { box-shadow: 0 0 1.8rem #fff6a0, 0 0 0.6rem #ffd23a, 0 0.3rem 0 var(--ink); } }
+#meterSide { display: flex; flex-direction: column; gap: 0.35rem; align-items: flex-start; min-width: 8rem; }
+#meterTap { font-family: var(--chunky); font-size: 2.7rem; color: #fff; white-space: nowrap; animation: tapme 0.34s ease-in-out infinite; }
+#meter.full #meterTap { color: var(--sun); }
+#meter.locked #meterTap { animation: none; }
+#meterInfo { font-family: var(--chunky); font-size: 1.45rem; color: #fff; }
+#meterMax { font-weight: 700; font-size: 0.9rem; color: #ffe07a; white-space: nowrap; }
+#meterStreak { font-weight: 700; font-size: 0.9rem; color: var(--sun); max-width: 9rem; line-height: 1.15; }
+#meterOff { pointer-events: auto; margin-top: 0.4rem; height: max(2.4rem, 44px); padding: 0 0.9rem; font-size: 0.95rem; border-radius: 0.8rem; }
+#meter.locked #meterOff { visibility: hidden; }
+#grade { position: absolute; left: 50%; top: 72%; transform: translate(-50%, -50%); font-family: var(--chunky); font-size: 3.8rem; white-space: nowrap; pointer-events: none; z-index: 4; }
+/* the leap's result over the screen */
+#result { position: absolute; left: 50%; top: 28%; transform: translateX(-50%); text-align: center; pointer-events: none; }
+#resDist { font-family: var(--chunky); font-size: 4.2rem; line-height: 1; color: #fff; }
+#resZone { font-weight: 700; font-size: 1.3rem; margin-top: 0.2rem; }
+#resTags { display: flex; gap: 0.5rem; justify-content: center; margin-top: 0.4rem; }
+#resGain { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; margin-top: 0.55rem; }
+#resGain b { display: flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.9rem; border-radius: 1rem; background: linear-gradient(#ffc460, #f06a1a); border: 0.15rem solid var(--ink); font-family: var(--chunky); font-weight: 400; font-size: 1.55rem; white-space: nowrap; }
+#resGain span { font-weight: 700; font-size: 1.05rem; white-space: nowrap; }
+#resGain em { font-style: normal; font-size: 0.9rem; padding: 0.05rem 0.4rem; border-radius: 0.5rem; background: #fff2b0; color: var(--ink); text-shadow: none; }
+#resTags b { padding: 0.2rem 0.7rem; border-radius: 0.8rem; font-family: var(--chunky); font-size: 1.3rem; border: 0.13rem solid var(--ink); display: flex; align-items: center; gap: 0.25rem; }
+.tagP { background: #ffe07a; color: var(--ink); } .tagB { background: #5ad85a; color: #fff; } .tagR { background: #fff8ea; color: var(--ink); }
+#zoneRow { display: flex; align-items: center; justify-content: center; gap: 0.9rem; margin-top: 0.25rem; }
+#ringCount { display: flex; align-items: center; gap: 0.3rem; padding: 0.1rem 0.7rem 0.1rem 0.4rem; border-radius: 1rem; background: rgba(255, 248, 234, 0.95); border: 0.13rem solid var(--ink); color: var(--ink); font-family: var(--chunky); font-size: 1.2rem; }
+#ringCount .ic { width: 1.5rem; height: 1.5rem; }
+#flightNote { margin-top: 0.25rem; text-align: center; font-weight: 700; font-size: 0.95rem; line-height: 1.2; }
+#result.pop { animation: pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes pop { from { transform: translateX(-50%) scale(0.3); opacity: 0; } }
+/* opening a crate: a vignette and rays behind the crate (the crate itself is drawn by the game over the world) */
+#reveal { position: absolute; inset: 0; pointer-events: none; }
+#revealBack { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 46%, rgba(10, 18, 40, 0.15) 0%, rgba(10, 18, 40, 0.6) 55%, rgba(10, 18, 40, 0.82) 100%); }
+#revealRays { position: absolute; left: 50%; top: 44%; width: 150vmax; height: 150vmax; margin: -75vmax 0 0 -75vmax; background: repeating-conic-gradient(from 0deg, rgba(255,255,255,0.14) 0deg 9deg, rgba(255,255,255,0) 9deg 22.5deg); opacity: 0; animation: spin 14s linear infinite; will-change: transform; mask-image: radial-gradient(circle, #000 0, transparent 45%); -webkit-mask-image: radial-gradient(circle, #000 0, transparent 45%); }
+#reveal.opened #revealRays { opacity: 1; }
+@keyframes spin { to { transform: rotate(360deg); } }
+#revealTop { position: absolute; left: 50%; top: 13%; transform: translateX(-50%); font-family: var(--chunky); font-size: 2.6rem; text-align: center; white-space: nowrap; }
+#revealTop small { display: block; font-family: var(--font); font-size: 1rem; font-weight: 700; margin-top: 0.3rem; }
+#rvBonus { display: flex; gap: 0.4rem; justify-content: center; margin-top: 0.5rem; flex-wrap: wrap; text-shadow: none; }
+#rvBonus b { display: flex; align-items: center; gap: 0.25rem; padding: 0.15rem 0.65rem; border-radius: 0.8rem; font-family: var(--font); font-size: 0.9rem; font-weight: 700; border: 0.12rem solid var(--ink); color: var(--ink); background: #fff4c8; }
+#rvBonus .rbStreak { background: #ffd0c0; } #rvBonus .rbPower { background: #ffd8a0; }
+/* the reel: the zone's critters sliding past a golden pin */
+#reel { position: absolute; left: 50%; bottom: max(13%, calc(max(0.8rem, env(safe-area-inset-bottom)) + max(2.8rem, 48px) + 1rem)); transform: translateX(-50%); width: min(35rem, 94vw); height: 8.6rem; }
+#reelWindow { position: absolute; inset: 0; overflow: hidden; border-radius: 1.2rem; background: rgba(12, 22, 42, 0.78); border: 0.2rem solid var(--ink); box-shadow: 0 0.3rem 0 var(--ink); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+#reelStrip { position: absolute; left: calc(50% - 3.2rem); top: 0.35rem; display: flex; gap: 0.4rem; will-change: transform; }
+.ri { flex: none; width: 6.4rem; height: 7.4rem; box-sizing: border-box; border-radius: 0.9rem; background: linear-gradient(#fff8ea 55%, color-mix(in srgb, var(--rc) 45%, #fff8ea)); border: 0.2rem solid var(--rc); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; transition: transform 0.25s cubic-bezier(0.3, 1.8, 0.5, 1); }
+.ri canvas { width: 5.2rem; height: 5.2rem; }
+.ri span { color: var(--ink); font-weight: 700; font-size: 0.72rem; line-height: 1; max-width: 5.9rem; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#reel.stop .ri.win { transform: scale(1.12); box-shadow: 0 0 1.4rem var(--rc); position: relative; z-index: 1; }
+#reel.stop .ri:not(.win) { opacity: 0.55; }
+#reelPin { position: absolute; left: 50%; top: -0.45rem; bottom: -0.45rem; width: 0.28rem; margin-left: -0.14rem; background: var(--sun); border: 0.1rem solid var(--ink); border-radius: 0.2rem; z-index: 2; }
+#reelPin::before, #reelPin::after { content: ''; position: absolute; left: 50%; margin-left: -0.6rem; border: 0.6rem solid transparent; }
+#reelPin::before { top: -0.05rem; border-top: 0.75rem solid var(--sun); }
+#reelPin::after { bottom: -0.05rem; border-bottom: 0.75rem solid var(--sun); }
+#revealCard { position: absolute; left: 50%; bottom: max(13%, calc(max(0.8rem, env(safe-area-inset-bottom)) + max(2.8rem, 48px) + 1rem)); transform: translateX(-50%); min-width: 17rem; padding: 0.8rem 1.4rem 0.9rem; border-radius: 1.4rem; background: var(--panel); border: 0.2rem solid var(--ink); box-shadow: 0 0.3rem 0 var(--ink); color: var(--ink); text-align: center; animation: pop2 0.4s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes pop2 { from { transform: translateX(-50%) scale(0.4); opacity: 0; } }
+#rcNew { position: absolute; top: -0.9rem; left: 50%; transform: translateX(-50%) rotate(-4deg); padding: 0.15rem 0.7rem; border-radius: 0.6rem; background: var(--coral); color: #fff; border: 0.13rem solid var(--ink); font-family: var(--chunky); font-size: 1.1rem; }
+#rcName { font-family: var(--chunky); font-size: 2rem; line-height: 1.1; }
+#rcRar { font-family: var(--chunky); font-size: 1.3rem; letter-spacing: 0.04em; }
+#rcInc { font-weight: 700; font-size: 1.05rem; margin-top: 0.15rem; color: #1e8a3a; }
+#rcMore { font-size: 0.85rem; font-weight: 600; margin-top: 0.15rem; color: #5a6478; }
+#revealBtns { position: absolute; left: 50%; bottom: max(0.8rem, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 0.6rem; pointer-events: auto; }
+#revealBtns .btn { height: 2.8rem; padding: 0 1.1rem; font-size: 1rem; border-radius: 1rem; display: flex; align-items: center; gap: 0.35rem; }
+/* big words, the popup, flying icons */
+#bigText { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%); font-family: var(--chunky); font-size: 3.4rem; text-align: center; pointer-events: none; white-space: nowrap; animation: big 1.9s ease-out forwards; }
+@keyframes big { 0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0; } 12% { transform: translate(-50%, -50%) scale(1.12); opacity: 1; } 22% { transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; } 100% { transform: translate(-50%, -62%); opacity: 0; } }
+#popup { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); min-width: 18rem; padding: 1rem 1.4rem; border-radius: 1.4rem; background: var(--panel); border: 0.2rem solid var(--ink); box-shadow: 0 0.3rem 0 var(--ink); color: var(--ink); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; animation: pop3 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); pointer-events: none; }
+@keyframes pop3 { from { transform: translate(-50%, -50%) scale(0.4); opacity: 0; } }
+#popup b { font-family: var(--chunky); font-size: 1.7rem; }
+#popup small { font-size: 1rem; font-weight: 600; }
+#flyLayer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.fly { position: absolute; width: 2rem; height: 2rem; background: center / contain no-repeat; will-change: transform; }
+#fade { position: absolute; inset: 0; background: #fff8ea; opacity: 0; pointer-events: none; transition: opacity 0.22s; }
+#fps { position: absolute; left: 50%; bottom: 0.3rem; transform: translateX(-50%); font-size: 0.8rem; font-weight: 700; background: rgba(0,0,0,0.4); padding: 0.1rem 0.5rem; border-radius: 0.4rem; }
+#netSign { position: absolute; left: 50%; top: 0; transform: translateX(-50%); padding: 0.3rem 1rem; border-radius: 0 0 0.8rem 0.8rem; background: #c8443a; font-weight: 700; font-size: 0.9rem; }
+#tips { position: absolute; left: 50%; bottom: 14.6rem; transform: translateX(-50%); display: flex; gap: 0.8rem; flex-wrap: wrap; justify-content: center; max-width: 70vw; font-size: 0.82rem; font-weight: 600; transition: opacity 0.8s; pointer-events: none; }
+#tips span { background: rgba(20, 35, 58, 0.62); padding: 0.2rem 0.55rem; border-radius: 0.6rem; }
+kbd { font-family: var(--font); font-weight: 700; background: #fff; color: var(--ink); padding: 0 0.35rem; border-radius: 0.35rem; margin-right: 0.3rem; border-bottom: 0.12rem solid #8a96a8; }
+/* the menu (three bars) */
+#moreMenu { position: absolute; right: max(0.6rem, env(safe-area-inset-right)); top: 4.2rem; padding: 0.5rem; border-radius: 1.1rem; background: var(--panel); border: 0.18rem solid var(--ink); box-shadow: 0 0.25rem 0 var(--ink); display: grid; grid-template-columns: repeat(2, 7.4rem); gap: 0.4rem; z-index: 6; }
+#moreMenu .btn { height: 2.6rem; font-size: 0.9rem; border-radius: 0.8rem; display: flex; align-items: center; justify-content: flex-start; gap: 0.35rem; padding: 0 0.6rem; position: relative; }
+#moreMenu .btn .ic { width: 1.4rem; height: 1.4rem; }
+#moreBack { position: absolute; inset: 0; z-index: 5; }
+
+/* ===== touch ===== */
+#touch { position: absolute; inset: 0; pointer-events: none; display: none; }
+body.touch #touch { display: block; }
+#stick { position: absolute; left: max(1.2rem, env(safe-area-inset-left)); bottom: max(1.4rem, env(safe-area-inset-bottom)); width: 8.6rem; height: 8.6rem; border-radius: 50%; background: rgba(20, 35, 58, 0.3); border: 0.18rem solid rgba(255,255,255,0.45); pointer-events: auto; touch-action: none; }
+#knob { position: absolute; left: 50%; top: 50%; width: 3.8rem; height: 3.8rem; margin: -1.9rem 0 0 -1.9rem; border-radius: 50%; background: rgba(255,255,255,0.85); border: 0.16rem solid var(--ink); will-change: transform; }
+#jumpBtn { position: absolute; left: calc(max(1.2rem, env(safe-area-inset-left)) + 2.1rem); bottom: calc(max(1.4rem, env(safe-area-inset-bottom)) + 9.4rem); width: 4.4rem; height: 4.4rem; border-radius: 50%; font-family: var(--chunky); font-size: 1.05rem; pointer-events: auto; touch-action: none; padding: 0; }
+/* on a phone the big button sits under the thumb, bottom right */
+body.touch #botArea { left: auto; right: max(1rem, env(safe-area-inset-right)); transform: none; align-items: flex-end; }
+body.touch #mainBtn { min-width: 9.6rem; height: 5rem; }
+body.touch #tips { display: none; }
+/* on a touch screen nothing is smaller than a fingertip (44 px), whatever the screen's size */
+body.touch .tile, body.touch .tv { width: max(3.2rem, 46px); height: max(3.2rem, 46px); }
+body.touch #tiles { grid-template-columns: repeat(2, max(3.2rem, 46px)); }
+body.touch .rb { width: max(3rem, 46px); height: max(3rem, 46px); }
+body.touch .boost { height: max(2.4rem, 44px); }
+body.touch .auto { height: max(2.1rem, 44px); }
+body.touch #revealBtns .btn { height: max(2.8rem, 48px); min-width: max(5.4rem, 64px); justify-content: center; }
+body.touch #jumpBtn { width: max(4.4rem, 56px); height: max(4.4rem, 56px); }
+
+/* ===== panels ===== */
+.overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10, 20, 40, 0.42); z-index: 10; }
+.panel { position: relative; width: min(46rem, 94vw); max-height: min(38rem, 88vh); display: flex; flex-direction: column; border-radius: 1.6rem; background: var(--panel); border: 0.22rem solid var(--ink); box-shadow: 0 0.35rem 0 var(--ink); color: var(--ink); overflow: hidden; }
+.panel.pop { animation: pop4 0.25s cubic-bezier(0.3, 1.4, 0.5, 1); }
+@keyframes pop4 { from { transform: scale(0.85); opacity: 0; } }
+.phead { display: flex; align-items: center; gap: 0.6rem; padding: 0.7rem 0.8rem 0.6rem 1.1rem; background: linear-gradient(#5ad8e0, #1fa0c0); border-bottom: 0.2rem solid var(--ink); color: #fff; }
+.phead h2 { margin: 0; font-family: var(--chunky); font-size: 1.9rem; font-weight: 400; flex: 1; letter-spacing: 0.02em; }
+.phead .x { width: 2.6rem; height: 2.6rem; border-radius: 50%; padding: 0; font-size: 1.4rem; font-family: var(--chunky); }
+.ptabs { display: flex; gap: 0.35rem; padding: 0.5rem 0.8rem 0; flex-wrap: wrap; }
+.ptab { height: 2.3rem; padding: 0 0.85rem; border-radius: 0.8rem; font-size: 0.92rem; background: #e8dcc4; color: var(--ink); border: 0.13rem solid var(--ink); box-shadow: 0 0.15rem 0 var(--ink); }
+.ptab.on { background: var(--sun); }
+.pbody { padding: 0.7rem 0.9rem 0.9rem; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; flex: 1; }
+.pfoot { display: flex; gap: 0.5rem; padding: 0.6rem 0.9rem; border-top: 0.15rem solid #e8d8b8; align-items: center; flex-wrap: wrap; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.2rem, 1fr)); gap: 0.6rem; }
+.card { position: relative; border-radius: 1rem; background: #fff; border: 0.16rem solid var(--ink); box-shadow: 0 0.18rem 0 var(--ink); padding: 0.4rem 0.4rem 0.5rem; text-align: center; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 0.12rem; color: var(--ink); font-family: var(--font); }
+.card canvas, .card img { width: 5.6rem; height: 5.6rem; }
+.card .nm { font-weight: 700; font-size: 0.9rem; line-height: 1.1; }
+.card .rr { font-family: var(--chunky); font-size: 0.82rem; letter-spacing: 0.03em; }
+.card .sm { font-size: 0.78rem; font-weight: 600; color: #4a5468; }
+.card.sel { outline: 0.25rem solid var(--sun); }
+.card .pin { position: absolute; top: 0.3rem; left: 0.3rem; padding: 0.05rem 0.35rem; border-radius: 0.4rem; background: var(--leaf); color: #fff; font-size: 0.7rem; font-weight: 700; border: 0.1rem solid var(--ink); }
+.card .lv { position: absolute; top: 0.3rem; right: 0.3rem; padding: 0.05rem 0.35rem; border-radius: 0.4rem; background: var(--sea-lo); color: #fff; font-size: 0.7rem; font-weight: 700; }
+.card.unk canvas { opacity: 0.85; }
+.row { display: flex; align-items: center; gap: 0.7rem; padding: 0.55rem 0.7rem; border-radius: 1rem; background: #fff; border: 0.15rem solid var(--ink); box-shadow: 0 0.16rem 0 var(--ink); margin-bottom: 0.55rem; }
+.row canvas, .row .pic { width: 4rem; height: 4rem; flex: none; }
+.row .pic { border-radius: 0.8rem; display: flex; align-items: center; justify-content: center; font-size: 2rem; background: #f4ead4; }
+.row .info { flex: 1; min-width: 0; }
+.row .t { font-weight: 700; font-size: 1.05rem; }
+.row .d { font-size: 0.85rem; font-weight: 600; color: #4a5468; }
+.row .btn { height: 2.5rem; padding: 0 0.9rem; font-size: 0.95rem; border-radius: 0.8rem; display: flex; align-items: center; gap: 0.25rem; white-space: nowrap; }
+.row.locked { opacity: 0.6; }
+.pips { display: flex; gap: 0.18rem; margin-top: 0.2rem; }
+.pips i { width: 0.75rem; height: 0.4rem; border-radius: 0.2rem; background: #e0d4bc; } .pips i.on { background: var(--leaf); }
+.bar { height: 1.1rem; border-radius: 0.6rem; background: #e8d8b8; border: 0.13rem solid var(--ink); overflow: hidden; }
+.bar i { display: block; height: 100%; background: linear-gradient(90deg, #5ad8e0, #5ad85a); }
+.big { font-family: var(--chunky); font-size: 1.5rem; }
+.muted { color: #6a7488; font-weight: 600; font-size: 0.9rem; }
+.pbody h3 { margin: 0.4rem 0 0.4rem; font-family: var(--chunky); font-weight: 400; font-size: 1.25rem; }
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.4rem; }
+.day { border-radius: 0.9rem; background: #fff; border: 0.15rem solid var(--ink); padding: 0.4rem 0.2rem; text-align: center; font-size: 0.75rem; font-weight: 700; min-height: 5.6rem; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
+.day.done { background: #d8f4c8; } .day.now { background: #fff1b0; outline: 0.2rem solid var(--sun); }
+.day .dn { font-family: var(--chunky); font-size: 0.95rem; }
+#wheelCv { width: min(19rem, 70vw); height: min(19rem, 70vw); display: block; margin: 0.3rem auto; }
+.inp { height: 2.6rem; border-radius: 0.8rem; border: 0.15rem solid var(--ink); padding: 0 0.8rem; font-family: var(--font); font-size: 1rem; font-weight: 600; flex: 1; min-width: 8rem; }
+.setrow { display: flex; align-items: center; gap: 0.8rem; padding: 0.4rem 0; font-weight: 700; }
+.setrow label { flex: 0 0 9rem; }
+.setrow input[type=range] { flex: 1; accent-color: var(--sea); }
+.seg { display: flex; gap: 0.3rem; }
+.seg button { height: 2.2rem; padding: 0 0.7rem; border-radius: 0.7rem; background: #e8dcc4; color: var(--ink); border: 0.13rem solid var(--ink); font-weight: 700; }
+.seg button.on { background: var(--sun); }
+#confirm .panel { width: min(26rem, 90vw); }
+/* phones: the left column's tiles in one row under the counters, the right column narrower */
+@media (orientation: portrait) {
+    /* the quest line across the top under Boxity's corner, the columns below it */
+    #topStack { width: calc(100vw - 1.2rem); top: max(4.9rem, 70px); gap: 0.25rem; }
+    #reachBox { min-width: 0; padding: 0.1rem 0.7rem; font-size: 0.78rem; }
+    #tideBox { padding: 0.12rem 0.7rem; font-size: 0.78rem; }
+    #questBox { width: 100%; box-sizing: border-box; }
+    #toasts .toast { max-width: 15rem; }
+    #leftCol { top: calc(70px + 7rem); }
+    #tiles { grid-template-columns: repeat(3, 3.2rem); }
+    body.touch #tiles { grid-template-columns: repeat(3, max(3.2rem, 46px)); }
+    .tile { width: 3.2rem; height: 3.2rem; }
+    #rightCol { top: calc(70px + 7rem); }
+    .boost { min-width: 0; padding: 0 0.5rem; }
+    .boost .lbl { display: none; }
+    #meter { right: auto; left: max(1.2rem, env(safe-area-inset-left)); top: 52%; transform: translateY(-50%); }
+    #grade { font-size: 3rem; top: 66%; }
+    #bigText { font-size: 2.3rem; white-space: normal; width: 92vw; line-height: 1.05; }
+    #meterBar { height: 16rem; }
+    #result { top: 30%; }
+    #resDist { font-size: 3.4rem; }
+    #revealTop { font-size: 2.1rem; top: 21%; }
+    .panel { max-height: 82vh; }
+}
+@media (orientation: portrait) and (max-height: 700px) { #chestRow { display: none; } }
+@media (orientation: portrait) and (max-height: 760px) { #meter { top: 56%; } #meterBar { height: 12rem; } }
+@media (orientation: landscape) and (max-height: 520px) {
+    #leftCol { top: max(4.2rem, 70px); gap: 0.3rem; }
+    body.touch #tiles { grid-template-columns: repeat(3, max(3rem, 46px)); }
+    body.touch #jumpBtn { left: calc(max(1.2rem, env(safe-area-inset-left)) + 9.6rem); bottom: max(1.4rem, env(safe-area-inset-bottom)); }
+    #chestRow { display: none; }
+    #topStack { width: min(30rem, 46vw, calc(100vw - 440px)); }
+    #tiles { grid-template-columns: repeat(3, 3rem); }
+    .tile { width: 3rem; height: 3rem; }
+    #travel { flex-direction: row; }
+    #meterBar { height: 13rem; }
+    #grade { font-size: 3rem; }
+    #reel { height: 7.6rem; } .ri { height: 6.6rem; } .ri canvas { width: 4.4rem; height: 4.4rem; }
+    .panel { max-height: 92vh; }
+}
+
+/* ===== the loading screen ===== */
+#start { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 30%, #8ef0f2 0%, #2ab4d0 45%, #0a6a9a 100%); z-index: 50; }
+.loader { display: flex; flex-direction: column; align-items: center; gap: 0.8rem; padding: 1rem; text-align: center; }
+.logo { font-family: var(--chunky); font-size: 5.2rem; line-height: 0.95; color: #fff; letter-spacing: 0.02em; text-shadow: 0 0.08em 0 var(--ink), -0.05em -0.05em 0 var(--ink), 0.05em -0.05em 0 var(--ink), -0.05em 0.05em 0 var(--ink), 0.05em 0.05em 0 var(--ink); transform: rotate(-3deg); }
+.logo span { color: var(--sun); display: block; font-size: 1.1em; }
+.tagline { font-weight: 700; font-size: 1.1rem; color: #fff; max-width: 26rem; }
+.loadCrate { width: 5.6rem; height: 5.6rem; background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='9' y='22' width='46' height='34' rx='6' fill='%23c8905a' stroke='%2314233a' stroke-width='3.5'/%3E%3Crect x='6' y='15' width='52' height='12' rx='4' fill='%237a5232' stroke='%2314233a' stroke-width='3.5'/%3E%3Cpath d='M32 30l4 8 8 1-6 6 2 8-8-4-8 4 2-8-6-6 8-1z' fill='%23ffd23a' stroke='%2314233a' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E"); animation: hop 0.9s ease-in-out infinite; }
+@keyframes hop { 0%, 100% { transform: translateY(0) scale(1, 1); } 40% { transform: translateY(-1.4rem) scale(0.95, 1.05); } 80% { transform: translateY(0) scale(1.1, 0.9); } }
+.loadBar { position: relative; width: min(22rem, 80vw); height: 1.9rem; border-radius: 1rem; background: rgba(20,35,58,0.55); border: 0.16rem solid var(--ink); overflow: hidden; }
+.loadBar i { position: absolute; left: 0; top: 0; bottom: 0; width: 4%; background: linear-gradient(90deg, #ffd23a, #ffe88a); transition: width 0.4s; }
+.loadBar span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem; }
+.err { color: #fff; max-width: 24rem; font-weight: 600; }
+@media (max-aspect-ratio: 1/1) { .logo { font-size: 4rem; } .tagline { font-size: 0.95rem; max-width: 20rem; } }
+</style>
+</head>
+<body>
+<div id="app">
+    <canvas id="view" tabindex="0" aria-label="Leap Loot: leap off the springboard and land on crates"></canvas>
+    <canvas id="speedLines" aria-hidden="true"></canvas>
+
+    <div id="hud" hidden>
+        <div id="topBtns">
+            <button class="rb" id="bSettings" title="Settings" aria-label="Settings"><i class="ic ic-svg" data-svg="gear"></i></button>
+            <button class="rb" id="bMore" title="Menu: daily reward, quests, codes, leaderboards, stats, invite" aria-label="Menu" aria-haspopup="true"><i class="ic ic-svg" data-svg="menu"></i></button>
+        </div>
+        <!-- left, under the corner Boxity keeps for its toolbar: Shells, Gems, Jump Power, then the tiles -->
+        <div id="leftCol">
+            <div id="shellBox" class="cnt" title="Shells: your critters earn them, they buy gear and upgrades"><i class="ic ic-shell"></i><span id="shellVal" class="o">0</span></div>
+            <div id="gemBox" class="cnt" title="Gems: boosts, styles and more"><i class="ic ic-gem"></i><span id="gemVal" class="o">0</span></div>
+            <div id="powBox" class="cnt" title="Jump Power: leap or lift to build it; it takes you further"><i class="ic ic-power"></i><span id="powVal" class="o">0</span><b id="powLv">Lv 1</b><div id="powBar"><i id="powBarFill"></i></div></div>
+            <div id="tiles">
+                <button class="btn tile g-sea o1" id="tCritters" title="Your critters (B)"><i class="ic ic-svg" data-svg="paw"></i><b>Critters</b><span class="badge gold" id="bdCrit" hidden></span></button>
+                <button class="btn tile g-berry o1" id="tIndex" title="The Index: every critter (X)"><i class="ic ic-svg" data-svg="book"></i><b>Index</b><span class="badge" id="bdIndex" hidden></span></button>
+                <button class="btn tile g-sun o1" id="tShop" title="Gear, upgrades, boosts, styles (G)"><i class="ic ic-svg" data-svg="shop"></i><i class="ic ic-svg upIc" data-svg="up"></i><b id="shopTxt">Shop</b></button>
+                <button class="btn tile g-leaf o1" id="tRebirth" title="Rebirth"><i class="ic ic-svg" data-svg="rebirth"></i><b id="rebTxt">0%</b><span class="badge gold" id="bdReb" hidden>!</span></button>
+                <button class="btn tile g-coral o1" id="tGifts" title="Free gifts for playing"><i class="ic ic-svg" data-svg="gift"></i><b id="giftTxt">Gifts</b><span class="badge" id="bdGift" hidden></span></button>
+                <button class="btn tile g-gem o1" id="tWheel" title="The Lucky Wheel"><i class="ic ic-svg" data-svg="wheel"></i><b id="wheelTxt">Wheel</b><span class="badge" id="bdWheel" hidden></span></button>
+            </div>
+        </div>
+        <!-- top middle: the quest line, the Treasure Tide, the flight's zone bar, the toasts -->
+        <div id="topStack">
+            <div id="questBox" title="Your next goal (Q: quests)"><span class="qi">!</span><div style="min-width:0"><div id="questTxt">Lift your Coconut Dumbbell</div><div id="questBar"><i id="questFill"></i></div></div></div>
+            <div id="reachBox" title="How far a PERFECT jump takes you now (tap to go and leap)"><i id="reachFill"></i><span id="reachTxt" class="o1">Jump reach 14 studs</span></div>
+            <div id="zoneBar" hidden><div id="zoneSegs"><i id="zoneMark"></i></div><div id="zoneRow"><div id="zoneDist" class="o">0 studs</div><div id="ringCount" hidden><i class="ic ic-svg" data-svg="ring"></i><b id="ringTxt">0 / 5</b></div></div><div id="flightNote" class="o1" hidden></div></div>
+            <div id="tideBox" class="soon" hidden></div>
+            <div id="toasts"></div>
+        </div>
+        <!-- right: boosts (Gems), free boosts (an ad), quick travel -->
+        <div id="rightCol">
+            <button class="btn boost g-sun o1" id="bxS" title="x2 Shells"><i class="ic ic-shell"></i><span class="bx">x2</span><span class="lbl">Shells</span><small id="bxSt"></small></button>
+            <button class="btn boost g-coral o1" id="bxP" title="x2 Jump Power"><i class="ic ic-power"></i><span class="bx">x2</span><span class="lbl">Power</span><small id="bxPt"></small></button>
+            <button class="btn boost g-leaf o1" id="bxL" title="x2 Luck"><i class="ic ic-svg" data-svg="clover"></i><span class="bx">x2</span><span class="lbl">Luck</span><small id="bxLt"></small></button>
+            <button class="btn boost g-gem o1" id="bxAd" title="Watch a short ad for a free boost" hidden><i class="ic ic-svg" data-svg="play"></i><span class="lbl">FREE</span><small id="bxAdT">x2 Luck</small></button>
+            <div id="travel">
+                <button class="btn tv g-sand" id="tvHut" title="Home to your hut (R)"><i class="ic ic-svg" data-svg="hut"></i>Hut</button>
+                <button class="btn tv g-sea o1" id="tvLeap" title="To the Leap Zone (L)"><i class="ic ic-svg" data-svg="leap"></i>Leap</button>
+                <button class="btn tv g-sun o1" id="tvShops" title="To the shops"><i class="ic ic-svg" data-svg="shop"></i>Shops</button>
+            </div>
+        </div>
+        <!-- bottom middle: the auto switches, the big button, your chest -->
+        <div id="botArea">
+            <button class="btn g-leaf o1" id="upBtn" title="Upgrade now" hidden><i class="ic ic-svg" data-svg="up"></i><span><b id="upName">Driftwood Bar</b><small id="upSub"></small></span></button>
+            <div id="chestRow" title="Your Shell Chest at your hut: step on its Collect pad"><i class="ic ic-shell"></i><span id="chestTxt">Chest: 0</span></div>
+            <div id="autoRow">
+                <button class="auto o1" id="auLift" title="Auto Lift"><i></i>Auto Lift</button>
+                <button class="auto o1" id="auLeap" title="Auto Leap" hidden><i></i>Auto Leap</button>
+                <button class="auto o1" id="auOpen" title="Auto Open"><i></i>Auto Open</button>
+            </div>
+            <div id="pumpBadge" hidden></div>
+            <button class="btn o lift" id="mainBtn"><span id="mainTxt">LIFT</span><small id="mainSub">+1 Power</small></button>
+        </div>
+        <!-- the power meter on a springboard -->
+        <div id="meter" hidden><div id="meterBar"><div id="meterTube"><i id="meterGold"></i><i id="meterShade"></i></div><div id="meterMark"><i></i></div></div><div id="meterSide"><b id="meterTap" class="o">STOP!</b><span id="meterInfo" class="o1">0 studs</span><span id="meterMax" class="o1"></span><span id="meterStreak" class="o1" hidden></span><button class="btn g-grey o1" id="meterOff">Step off</button></div></div>
+        <div id="grade" class="o2" hidden></div>
+        <div id="result" hidden><div id="resDist" class="o2">0 STUDS</div><div id="resZone" class="o1"></div><div id="resTags"></div><div id="resGain" hidden></div></div>
+        <div id="reveal" hidden><div id="revealBack"></div><div id="revealRays"></div><div id="revealTop" class="o2"><span id="rvTitle">TAP TO OPEN!</span><small class="o1" id="rvSub"></small><div id="rvBonus"></div></div>
+            <div id="reel" hidden><div id="reelWindow"><div id="reelStrip"></div></div><i id="reelPin"></i></div>
+            <div id="revealCard" hidden><span id="rcNew" hidden>NEW!</span><div id="rcName">Sand Crab</div><div id="rcRar">COMMON</div><div id="rcInc">+1 Shells / s</div><div id="rcMore"></div></div>
+            <div id="revealBtns"><button class="btn g-berry o1" id="rvAuto"><i class="ic ic-svg" data-svg="auto"></i><span id="rvAutoTxt">Auto: Off</span></button><button class="btn g-sea o1" id="rvGo">Tap to open</button></div>
+        </div>
+        <div id="tips" hidden></div>
+        <div id="moreBack" hidden></div>
+        <div id="moreMenu" hidden role="menu"></div>
+    </div>
+
+    <div id="touch"><div id="stick"><div id="knob"></div></div><button class="btn g-sea o" id="jumpBtn">HOP</button></div>
+
+    <div id="flyLayer" aria-hidden="true"></div>
+    <div id="bigText" class="o2" hidden></div>
+    <div id="popup" hidden><span id="popIc"></span><b class="o1" id="popT"></b><small id="popS"></small></div>
+    <div id="modal" class="overlay" hidden></div>
+    <div id="confirm" class="overlay" hidden></div>
+    <div id="fps" hidden></div>
+    <div id="fade"></div>
+    <div id="netSign" role="status" hidden>Reconnecting…</div>
+
+    <div id="start">
+        <div class="loader">
+            <div class="logo">LEAP <span>LOOT</span></div>
+            <div class="tagline">LIFT · LEAP · LAND ON CRATES · COLLECT CRITTERS</div>
+            <div class="loadCrate"></div>
+            <div class="loadBar"><i id="loadBar"></i><span class="o1" id="loading">Loading…</span></div>
+            <div class="err o1" id="connectErr" hidden></div>
+            <button class="btn g-leaf o" id="retryBtn" style="min-width:9rem;height:3rem;font-size:1.3rem" hidden>Try again</button>
+        </div>
+    </div>
+</div>
+<script>/* While the game's code is still downloading (a slow connection, or a file the CDN hasn't cached yet) the loading screen says how far it is: the bar and its words follow the files that have really arrived (each file the page preloads); the game's own steps replace them as soon as it runs. */ (function () { var el = document.getElementById("loading"), bar = document.getElementById("loadBar"), t0 = Date.now(), links = [].slice.call(document.querySelectorAll("link[rel=modulepreload]")).map(function (l) { return l.href; }); function done() { var es = performance.getEntriesByType ? performance.getEntriesByType("resource") : [], seen = {}, n = 0, i; for (i = 0; i < es.length; i++) if (es[i].responseEnd > 0) seen[es[i].name] = 1; for (i = 0; i < links.length; i++) if (seen[links[i]]) n++; return n; } function tick() { if (!el || window.__gameRunning) return; var s = Date.now() - t0, k = links.length ? done() / links.length : 0; if (bar) bar.style.width = (6 + Math.round(k * 28)) + "%"; if (el.textContent === "Loading…" || el.dataset.pre === "1") { el.textContent = k > 0 || s > 2500 ? "Downloading the game… " + Math.round(k * 100) + "%" + (s > 15000 ? " (a slow connection takes a while)" : "") : "Loading…"; el.dataset.pre = "1"; } if (s < 180000) setTimeout(tick, 400); } setTimeout(tick, 300); })();</script>
+<script>/* The browser's "offline" hint is not trusted: on Windows a flapping virtual or VPN adapter fires it every half minute while the network works, and the Colyseus SDK would close the game's socket on each one. A connection that really drops still fails on its own and reconnects. */ addEventListener("offline", function (e) { e.stopImmediatePropagation(); }, true);</script>
+<script src="https://sdk.bloxity.io/v1/legion-sdk.min.js"></script>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

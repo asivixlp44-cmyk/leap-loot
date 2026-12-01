@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leap Loot: critters (dev)</title>
+<style>
+    @font-face { font-family: "Fredoka"; font-weight: 300 700; src: url("/fonts/fredoka-latin.woff2") format("woff2"); }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #8fd3f0; font-family: Fredoka, sans-serif; }
+    #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    #bar { position: fixed; left: 8px; top: 8px; display: flex; gap: 6px; flex-wrap: wrap; max-width: 70vw; z-index: 2; }
+    #bar button { font: 600 13px Fredoka, sans-serif; padding: 4px 9px; border-radius: 8px; border: 0; background: #ffffffd0; cursor: pointer; }
+    #info { position: fixed; right: 8px; top: 8px; background: #ffffffd0; padding: 6px 10px; border-radius: 8px; font: 600 13px Fredoka, sans-serif; z-index: 2; white-space: pre; }
+    #icons { position: fixed; inset: 0; overflow: auto; background: #22305a; display: none; z-index: 3; padding: 10px; box-sizing: border-box; }
+    #icons.on { display: grid; grid-template-columns: repeat(auto-fill, 118px); gap: 8px; align-content: start; }
+    .ic { background: #34477a; border-radius: 10px; padding: 4px; text-align: center; color: #fff; font: 600 11px Fredoka, sans-serif; }
+    .ic canvas { display: inline-block; width: 52px; height: 52px; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="bar"></div>
+<div id="info"></div>
+<div id="icons"></div>
+<script type="module" src="/src/dev-critters.js"></script>
+</body>
+</html>
