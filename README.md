@@ -330,11 +330,12 @@ Client files:
 - There is one client build with no environment baked in. Server images are tagged per platform. `roomSize` is 12.
 - Repository secrets: **`LEGION_DEPLOY_TOKEN`** from hosting.bloxity.io; optionally **`LEGION_DEPLOY_TOKEN_STAGE`** from
   hosting.stage.bloxity.io (docs.bloxity.io → Environments → Getting your game onto stage).
-- After the first run, make the GHCR package `leap-loot-server` public once, or Legion can't pull it.
+- The GHCR package `leap-loot-server` must be public, or Legion can't pull it (it is: the first run's image pulls without a login).
 
-Not hosted yet: the folder isn't a git repo. When it's time: create `LEGiON-Platforms/leap-loot`, add the secret, push to `main`, and
-play at https://leap-loot.play.bloxity.io. `bloxity-setup.html` has every field of Bloxity's Create New Game form with copy buttons, and
-the two covers.
+**Live:** https://leap-loot.play.bloxity.io. The repo is `asivixlp44-cmyk/leap-loot` (public), and every push to `main` redeploys.
+The first deploy ran on 2026-12-02 and passed every step; the server answers `/health` with `db: true`. On the live site, as a guest,
+with real key presses: warp to the Leap Zone, charge, launch, land, open the crate (Jump Power 0 to 12, Jumper Level 2, a new critter).
+`bloxity-setup.html` has every field of Bloxity's Create New Game form with copy buttons, and the two covers.
 
 Play stats are at `GET /api/stats?key=<stats key>&days=7` on the host. The key is in `server/STATS_KEY.local.txt` (git-ignored); only
 its SHA-256 is in the code.
